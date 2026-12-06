@@ -1,0 +1,47 @@
+{
+  "name": "hexo-cluster",
+  "version": "0.1.0",
+  "description": "Cluster your Hexo posts at build time. Get a knowledge star map for readers and a category suggestion report for the author.",
+  "keywords": [
+    "hexo",
+    "hexo-plugin",
+    "cluster",
+    "kmeans",
+    "tfidf",
+    "knowledge-graph",
+    "visualization",
+    "d3"
+  ],
+  "license": "MIT",
+  "author": "geist",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geist/hexo-cluster.git"
+  },
+  "bugs": {
+    "url": "https://github.com/geist/hexo-cluster/issues"
+  },
+  "homepage": "https://github.com/geist/hexo-cluster#readme",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "lib/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "hexo": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "hexo": {
+      "optional": false
+    }
+  }
+}
