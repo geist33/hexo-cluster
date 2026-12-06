@@ -326,7 +326,34 @@ function init(hexo) {
     // before_generate 已经跑过聚类，这里基本是直接命中缓存；
     // 但若钩子顺序变了或单跑 generate 命令，这里能兜底
     const result = await ensureResultAsync();
-    if (!result || result.graph.nodes.length === 0) return [];
+
+    /* 文章不够（或聚类没跑成）时仍然产出星图页面。
+     * 否则导航栏那个「星图」入口点进去就是 404——链接在、页面不在，
+     * 比干脆不显示更糟。给它一个空状态页，说明还差多少篇。
+     */
+    if (!result || result.graph.nodes.length === 0) {
+      if (!config.starmap.enable) return [];
+      const count = collectPosts().length;
+      const siteCfg = hexo.config;
+      const rootPath = (siteCfg.root || '/').replace(/\/?$/, '/');
+      return [
+        {
+          path: `${config.starmap.path}index.html`,
+          data: renderStarmapHTML({
+            graph: { nodes: [], links: [], clusters: [] },
+            title: config.starmap.title,
+            subtitle: config.starmap.subtitle,
+            siteTitle: siteCfg.title || '',
+            dataUrl: `${rootPath}${config.starmap.path}data.json`,
+            base: rootPath,
+            darkmode: !!(hexo.theme.config && hexo.theme.config.darkmode && hexo.theme.config.darkmode.enable),
+            engine: config.starmap.engine,
+            d3Url: config.starmap.d3Url || undefined,
+            emptyHint: `目前有 ${count} 篇文章，至少需要 ${config.minPosts} 篇才能绘出星图。`,
+          }),
+        },
+      ];
+    }
 
     const routes = [];
     const siteConfig = hexo.config;
@@ -385,23 +412,33 @@ function init(hexo) {
     // 只在首页注入一次，避免每个页面都加
     // 用导航栏的菜单容器定位：Butterfly 的 #menus
     const root = (hexo.config.root || '/').replace(/\/?$/, '/');
-    const menuLink = `<a class="nav-link" href="${root}${config.starmap.path}"><i class="${config.starmap.menuIcon}"></i> ${config.starmap.menuName}</a>`;
+    const menuLink =
+      '<div class="menus_items"><div class="menus_item">' +
+      `<a class="site-page" href="${root}${config.starmap.path}">` +
+      `<i class="fa-fw ${config.starmap.menuIcon}"></i>` +
+      `<span> ${config.starmap.menuName}</span>` +
+      '</a></div></div>';
 
     // 已有就不重复加
     if (html.includes(`href="${root}${config.starmap.path}"`)) return html;
 
-    /* 插到 Butterfly 的 #menus 容器里。
-     * 只依赖 <div id="menus"> 这个锚点，不强求外层有 <nav id="nav">——
-     * 不同主题版本的外层结构不一样，多绑一层就多一个失效点。
-     * 找不到 #menus 就原样返回，绝不猜测插入位置。
+    /* 插到 Butterfly 的 #menus 容器末尾。
+     *
+     * 这里不能用 /(<div id="menus">)([\s\S]*?)(<\/div>)/ —— 非贪婪匹配会在
+     * 第一个 </div> 处停下，而 #menus 内部还嵌着 #search-button 这个 div，
+     * 结果链接被插进 #search-button 里面（和搜索按钮重叠）。
+     *
+     * 改为做一次真实的标签配平扫描，找到 #menus 自己那个闭合 </div>。
+     * 找不到就原样返回，绝不猜测插入位置。
      */
-    const MENUS_RE = /(<div id="menus"[^>]*>)([\s\S]*?)(<\/div>)/;
-    if (!MENUS_RE.test(html)) return html;
+    const openTag = /<div\s+id="menus"[^>]*>/i.exec(html);
+    if (!openTag) return html;
 
-    return html.replace(
-      MENUS_RE,
-      (m, open, inner, close) => `${open}${inner}${menuLink}${close}`,
-    );
+    const bodyStart = openTag.index + openTag[0].length;
+    const closeAt = findMatchingCloseDiv(html, bodyStart);
+    if (closeAt < 0) return html;
+
+    return html.slice(0, closeAt) + menuLink + html.slice(closeAt);
   });
 }
 
@@ -574,6 +611,27 @@ function markdownToHtml(md) {
   if (inCode) out.push(`<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`);
 
   return out.join('\n');
+}
+
+/* 从 bodyStart 开始扫，返回与「刚打开的那个 div」配对的 </div> 的起始下标。
+ * 只数 div 标签（其他标签的 div 不算数），注释里的内容跳过。
+ * 找不到返回 -1。
+ */
+function findMatchingCloseDiv(html, bodyStart) {
+  const TAG_RE = /<!--[\s\S]*?-->|<(\/?)(div)\b[^>]*>/gi;
+  TAG_RE.lastIndex = bodyStart;
+  let depth = 1; // #menus 自己那层
+  let m;
+  while ((m = TAG_RE.exec(html)) !== null) {
+    if (m[0].startsWith('<!--')) continue;
+    if (m[1] === '/') {
+      depth -= 1;
+      if (depth === 0) return m.index;
+    } else {
+      depth += 1;
+    }
+  }
+  return -1;
 }
 
 function escapeHtml(s) {
