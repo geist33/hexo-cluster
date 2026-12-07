@@ -102,3 +102,27 @@ test('tokenize 中英混排', () => {
   assert.ok(tokens.includes('静态'));
   assert.ok(tokens.includes('网站'));
 });
+
+test('Segmenter 返回的双虚词被丢弃', () => {
+  /* 回归测试：Intl.Segmenter 会把「的是」当成一个 isWordLike 的词返回，
+   * 绕过了 flushRun 里的虚词剥离，于是「的是」进了词表。
+   * 实测它在 8 篇技术文章里有 7 篇出现，成了权重最高却毫无意义的特征。 */
+  assert.deepStrictEqual(tokenize('的是'), []);
+  assert.deepStrictEqual(tokenize('的了'), []);
+});
+
+test('双虚词丢弃不影响正常词', () => {
+  const r = tokenize('所有代码的正确做法');
+  assert.ok(r.includes('代码'), '应保留「代码」，实际 ' + JSON.stringify(r));
+  assert.ok(r.includes('正确'), '应保留「正确」，实际 ' + JSON.stringify(r));
+  assert.ok(!r.includes('的是'), '不应出现「的是」，实际 ' + JSON.stringify(r));
+});
+
+test('数据库、相似度不被切碎', () => {
+  /* 孤字合并的回归测试：摘掉末尾孤字后必须从 body 里也移除，
+   * 否则同一个字会被处理两次，产成「库库」这种双写。 */
+  assert.deepStrictEqual(tokenize('数据库'), ['数据库']);
+  assert.deepStrictEqual(tokenize('相似度'), ['相似度']);
+  assert.deepStrictEqual(tokenize('置信度'), ['置信度']);
+  assert.deepStrictEqual(tokenize('浏览器'), ['浏览器']);
+});

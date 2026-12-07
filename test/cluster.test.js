@@ -140,3 +140,42 @@ test('hierarchical 单点不崩', () => {
   const r = hierarchical([[1, 2]], { targetClusters: 1 });
   assert.deepStrictEqual(Array.from(r.assignments), [0]);
 });
+
+test('chooseK 小语料（n=8）不再被卡在 k=2', () => {
+  /* 回归测试：旧实现用 Math.max(2, Math.floor(Math.sqrt(n))) 算上界，
+   * n=8 时得出 2，于是 8 篇文章最多只能测两个簇。
+   * 现在应该能测到至少 4 个。
+   */
+  const { points } = makeBlobs(4, 2, 12, 0.02, 7);
+  // makeBlobs(4 簇, 每簇 2 点) → n=8
+  assert.strictEqual(points.length, 8);
+  const r = chooseK(points, { kMin: 2, kMax: 8, seed: 42 });
+  const tried = r.results.filter((x) => !x.skipped).map((x) => x.k);
+  assert.ok(
+    Math.max(...tried) >= 4,
+    'n=8 时应该能试到 k>=4，实际最大只试到 k=' + Math.max(...tried)
+  );
+});
+
+test('chooseK 跳过有空簇的 k', () => {
+  /* 同一位置放 3 个点，k=3 时 kmeans 可能产出空簇。
+   * 空簇的轮廓系数没有意义，应被标记 skipped 而不是参与比较。 */
+  const pts = [[0, 0], [0, 0], [0, 0]];
+  const r = chooseK(pts, { kMin: 2, kMax: 3, seed: 42 });
+  const sk = r.results.filter((x) => x.skipped);
+  assert.ok(sk.length > 0, '完全重合的点在 k=3 时应有空簇被跳过');
+});
+
+test('chooseK 分数过低时按每簇 2 篇兜底', () => {
+  /* 构造「没有明显结构」的向量：所有点两两等距，
+   * 轮廓系数会很低，此时应该放弃轮廓系数的最优值，
+   * 改按 n/2 来定 k。 */
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const v = new Float32Array(4);
+    v[i % 4] = 1;
+    pts.push(v);
+  }
+  const r = chooseK(pts, { kMin: 2, kMax: 8, seed: 42 });
+  assert.ok(r.k >= 3, '分数很低时不应停在 k=2，实际 k=' + r.k);
+});

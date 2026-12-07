@@ -35,7 +35,7 @@ const DEFAULT_CONFIG = {
   seed: 42,
 
   /** 特征提取参数 */
-  minDf: 1,
+  minDf: 'auto',
   maxDf: 0.9,
   maxVocab: 8000,
   titleWeight: 3,
