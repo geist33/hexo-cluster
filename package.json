@@ -16,12 +16,12 @@
   "author": "geist",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/geist/hexo-cluster.git"
+    "url": "git+https://github.com/geist33/hexo-cluster.git"
   },
   "bugs": {
-    "url": "https://github.com/geist/hexo-cluster/issues"
+    "url": "https://github.com/geist33/hexo-cluster/issues"
   },
-  "homepage": "https://github.com/geist/hexo-cluster#readme",
+  "homepage": "https://github.com/geist33/hexo-cluster#readme",
   "main": "index.js",
   "files": [
     "index.js",

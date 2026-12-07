@@ -10,7 +10,7 @@
 | **分类建议报告** | 作者 | 一份 Markdown，告诉你「这几篇其实是一个主题，建议归到 X」。**它不改你的文章**，确认后你自己动手。 |
 | **知识星图** | 读者 | 一个页面：文章是星，主题是星座，拖动能看，点星能读。 |
 
-![知识星图](https://raw.githubusercontent.com/geist/hexo-cluster/main/docs/starmap.png)
+![知识星图](https://raw.githubusercontent.com/geist33/hexo-cluster/main/docs/starmap.png)
 
 ## 它解决什么问题
 
@@ -269,7 +269,7 @@ menu:
 ## 开发
 
 ```bash
-git clone https://github.com/geist/hexo-cluster.git
+git clone https://github.com/geist33/hexo-cluster.git
 cd hexo-cluster
 npm test
 ```
